@@ -1,0 +1,28 @@
+# Environnements Python
+venv/
+.env
+__pycache__/
+*.py[cod]
+*.so
+# Données générées
+/data/**/*.txt
+/data/**/cube_*.txt
+/data/cubes*/
+data/
+
+# Cache système
+.DS_Store
+Thumbs.db
+
+# Fichiers temporaires ou backup
+*.bak
+*.tmp
+*~
+
+# Visual Studio Code
+.vscode/
+
+# torch-points3d config/output
+outputs/
+logs/
+config.yaml
