@@ -55,7 +55,7 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> dict
         "loss": loss_sum / max(n_batches, 1),
         "accuracy": (tp.sum() / cm.sum()).item(),
         "miou": iou[present].mean().item(),
-        "iou_per_class": {name: round(v, 4) for name, v in zip(FACE_NAMES, iou.tolist())},
+        "iou_per_class": {name: round(v, 4) for name, v in zip(FACE_NAMES, iou.tolist(), strict=True)},
         "majority_class_rate": (cm.sum(1).max() / cm.sum()).item(),
         "confusion": confusion.tolist(),
     }

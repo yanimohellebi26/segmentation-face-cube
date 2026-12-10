@@ -11,7 +11,7 @@ Segmentation sémantique de nuages de points : pour chaque point d'un cube synth
 
 Le hasard est à 16,7 %. Le premier chiffre vient de [`results/pointnet_world_so3.json`](results/pointnet_world_so3.json) (150 cubes de test, 1 024 points chacun, graine 0) ; il se reproduit avec la commande du run de référence ci-dessous. Les seconds sont lus dans les checkpoints de 2025, non versionnés ; voir [`experiments/`](experiments/README.md).
 
-**Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable.
+**Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
 
 ## Installation
 
@@ -30,6 +30,10 @@ pip install -r requirements.txt
 ## Utilisation
 
 ```bash
+# Tests (quelques secondes sur CPU)
+pip install -r requirements-dev.txt
+pytest -q
+
 # Essai rapide sur CPU : 2 époques sur 32 cubes, pour vérifier que tout tourne
 python -m cube_seg.train --train-cubes 32 --val-cubes 8 --test-cubes 8 --epochs 2 --device cpu --name essai
 

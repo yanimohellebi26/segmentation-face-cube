@@ -113,7 +113,7 @@ class KPConvSeg(nn.Module):
         super().__init__()
         self.k = k
         widths = [3, 16, 32, 64, 128]
-        self.convs = nn.ModuleList(KPConv(a, b) for a, b in zip(widths[:-1], widths[1:]))
+        self.convs = nn.ModuleList(KPConv(a, b) for a, b in zip(widths[:-1], widths[1:], strict=True))
         self.norms = nn.ModuleList(nn.BatchNorm1d(b) for b in widths[1:])
         self.drop = nn.Dropout(dropout)
         self.head = nn.Sequential(
@@ -127,7 +127,7 @@ class KPConvSeg(nn.Module):
         batch = torch.arange(b, device=points.device).view(b, 1, 1)
         rel_pos = points[batch, idx] - points.unsqueeze(2)
         x = points
-        for conv, norm in zip(self.convs, self.norms):
+        for conv, norm in zip(self.convs, self.norms, strict=True):
             x = conv(rel_pos, x[batch, idx])
             x = self.drop(F.relu(norm(x.transpose(1, 2)).transpose(1, 2)))
         return self.head(x)
