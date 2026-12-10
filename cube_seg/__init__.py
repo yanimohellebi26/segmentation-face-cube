@@ -1,5 +1,7 @@
-"""Segmentation des faces de cubes 3D synthétiques (PointNet et KPConv simplifié)."""
+"""Segmentation des faces de cubes 3D synthétiques (PointNet et KPConv simplifié).
 
-from cube_seg.generator import FACE_NAMES, NUM_CLASSES, generate_cube
+Modules : ``generator`` (cubes annotés), ``dataset``, ``models``, ``train``.
+Rien n'est importé ici, pour que ``python -m cube_seg.<module>`` s'exécute proprement.
+"""
 
-__all__ = ["FACE_NAMES", "NUM_CLASSES", "generate_cube"]
+__version__ = "0.2.0"

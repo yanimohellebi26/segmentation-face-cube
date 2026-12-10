@@ -45,7 +45,7 @@ python -m cube_seg.train --model pointnet --labels local --rotation z
 python -m cube_seg.generator --n 100 --out data/cubes
 ```
 
-Chaque run écrit `results/<run>.json` (configuration, historique par époque, précision, IoU par face, matrice de confusion sur le test) et `runs/<run>.pt` (poids du meilleur modèle en validation, non versionnés). `python -m cube_seg.train --help` liste toutes les options. `scripts/reproduce.sh` enchaîne les cinq runs de comparaison.
+Chaque run écrit `results/<run>.json` (configuration, historique par époque, précision, IoU par face, matrice de confusion sur le test) et `runs/<run>.pt` (poids du meilleur modèle en validation, non versionnés). `python -m cube_seg.train --help` liste toutes les options. `bash scripts/reproduce.sh` enchaîne les cinq runs de comparaison.
 
 Les données sont générées en mémoire à chaque run, avec une graine fixe : rien à télécharger.
 
