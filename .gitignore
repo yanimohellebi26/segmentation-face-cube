@@ -16,6 +16,12 @@ data/
 *.pth
 *.pt
 *.ckpt
+runs/
+
+# Outils
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
 
 # IDE
 .idea/
