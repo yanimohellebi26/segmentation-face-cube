@@ -1,5 +1,7 @@
 # Segmentation des faces d'un cube 3D — PointNet et KPConv
 
+[![CI](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml)
+
 Segmentation sémantique de nuages de points : pour chaque point d'un cube synthétique bruité et tourné au hasard, prédire la face à laquelle il appartient (6 classes). Deux architectures écrites en PyTorch, sans bibliothèque 3D : **PointNet** avec T-Net (Qi et al., 2017) et une version simplifiée de **KPConv** (Thomas et al., 2019).
 
 ## Résultat
@@ -33,6 +35,7 @@ pip install -r requirements.txt
 # Tests (quelques secondes sur CPU)
 pip install -r requirements-dev.txt
 pytest -q
+ruff check .   # lint, comme la CI (.github/workflows/ci.yml)
 
 # Essai rapide sur CPU : 2 époques sur 32 cubes, pour vérifier que tout tourne
 python -m cube_seg.train --train-cubes 32 --val-cubes 8 --test-cubes 8 --epochs 2 --device cpu --name essai
