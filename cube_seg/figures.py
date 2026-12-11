@@ -22,7 +22,7 @@ import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.lines import Line2D
 
-from cube_seg.generator import FACE_NAMES, NUM_CLASSES
+from cube_seg.generator import FACE_NAMES, FACE_NORMALS, NUM_CLASSES, face_labels, generate_cube
 
 # Une teinte par axe (X bleu, Y orange, Z vert d'eau), foncée pour la face +, claire
 # pour la face − : deux faces qui partagent une arête n'ont jamais la même teinte.
@@ -176,6 +176,63 @@ def animate_segmentation(points: np.ndarray, labels: np.ndarray, preds: np.ndarr
     return out
 
 
+def _axis_rotation(axis: int, degrees: float) -> np.ndarray:
+    c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+    i, j = [a for a in range(3) if a != axis]
+    r = np.eye(3)
+    r[i, i], r[i, j], r[j, i], r[j, j] = c, -s, s, c
+    return r
+
+
+def label_ambiguity(points_per_face: int = 250, seed: int = 0) -> dict:
+    """Un même nuage vu comme deux tirages : rotation R, ou rotation R·S avec S un
+    quart de tour autour de z (une des 24 symétries du cube).
+
+    Renvoie les points (identiques pour les deux tirages), leurs normales et les
+    étiquettes ``local`` et ``world`` de chaque tirage.
+    """
+    pts, lab_a = generate_cube(np.random.default_rng(seed), points_per_face=points_per_face, noise=0.0,
+                               rotation="none", labels="local", scale_range=(0.5, 0.5))
+    rot_a = _axis_rotation(2, -10) @ _axis_rotation(0, -8)
+    sym = _axis_rotation(2, 90)
+    rot_b = rot_a @ sym
+    # Tirage B : points du repère local p' = S⁻¹ p, tournés par R·S, donc au même endroit que p tourné par R.
+    local_b = pts @ sym
+    lab_b = np.argmax(local_b @ FACE_NORMALS.T, axis=1)
+    return {
+        "points": pts @ rot_a.T,
+        "points_b": local_b @ rot_b.T,
+        "normals": FACE_NORMALS[lab_a] @ rot_a.T,
+        "local": (lab_a, lab_b),
+        "world": (face_labels(rot_a, "world")[lab_a], face_labels(rot_b, "world")[lab_b]),
+    }
+
+
+def plot_label_ambiguity(out: str | Path) -> Path:
+    """Schéma 2 × 2 : étiquetage local (ligne 1) et world (ligne 2) pour les tirages R et R·S."""
+    data = label_ambiguity()
+    colors = np.asarray(FACE_COLORS)
+    fig = plt.figure(figsize=(7.6, 6.2), dpi=110)
+    columns = ("Tirage A : rotation R", "Tirage B : rotation R·S\n(S : quart de tour autour de z)")
+    for row, mode in enumerate(("local", "world")):
+        for col, labels in enumerate(data[mode]):
+            ax = fig.add_subplot(2, 2, 2 * row + col + 1, projection="3d")
+            _scatter(ax, data["points"], colors[labels], columns[col] if row == 0 else "", data["normals"])
+    fig.text(0.02, 0.70, "Étiquetage local\n(code d'origine)\n\nles étiquettes\nchangent", fontsize=9.5,
+             color=INK, va="center")
+    fig.text(0.02, 0.29, "Étiquetage world\n(cube_seg)\n\nles étiquettes\nsont identiques", fontsize=9.5,
+             color=INK, va="center")
+    fig.suptitle("Même nuage de points, deux rotations qui diffèrent d'une symétrie du cube",
+                 x=0.02, ha="left", fontsize=11, color=INK)
+    _face_legend(fig, y=0.0)
+    fig.subplots_adjust(left=0.16, right=1, top=0.9, bottom=0.06, wspace=0, hspace=0.02)
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, facecolor="white")
+    plt.close(fig)
+    return out
+
+
 def _load_run(run: str, results_dir: Path, runs_dir: Path):
     import torch
 
@@ -213,6 +270,7 @@ def main(argv: list[str] | None = None) -> None:
 
     torch.set_num_threads(args.threads)
     out = Path(args.out)
+    print(plot_label_ambiguity(out / "etiquetage_local_vs_world.png"))
     result, model, test_ds = _load_run(args.run, Path(args.results_dir), Path(args.runs_dir))
     print(plot_history(result, out / f"{args.run}_courbes.png"))
 

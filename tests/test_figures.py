@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from cube_seg.figures import estimate_normals, plot_history, plot_segmentation
+from cube_seg.figures import estimate_normals, label_ambiguity, plot_history, plot_segmentation
 from cube_seg.generator import FACE_NORMALS, generate_cube
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +34,17 @@ def test_estimated_normals_point_out_of_their_face():
     assert np.median(agreement) > 0.99
     assert np.mean(agreement > 0.7) > 0.85
     assert np.mean(agreement > 0) > 0.99
+
+
+def test_label_ambiguity_schema_is_faithful():
+    """Le schéma du README montre bien un même nuage avec des étiquettes local différentes
+    et des étiquettes world identiques."""
+    data = label_ambiguity()
+    np.testing.assert_allclose(data["points"], data["points_b"], atol=1e-5)
+    local_a, local_b = data["local"]
+    world_a, world_b = data["world"]
+    assert np.mean(local_a != local_b) > 0.5
+    np.testing.assert_array_equal(world_a, world_b)
 
 
 def test_plot_segmentation_writes_png(tmp_path):

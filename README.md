@@ -23,6 +23,10 @@ Cube de test de précision médiane (pas le meilleur) : les deux premiers pannea
 
 **Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
 
+![Même nuage de points tiré avec la rotation R ou R·S : l'étiquetage local donne des couleurs différentes aux mêmes faces, l'étiquetage world des couleurs identiques](docs/etiquetage_local_vs_world.png)
+
+Le schéma ci-dessus est calculé, pas dessiné à la main : les deux colonnes contiennent exactement les mêmes points (vérifié par `tests/test_figures.py`). Avec l'étiquetage `local`, la face de devant à gauche est « +X » dans un tirage et « −Y » dans l'autre ; le réseau ne peut pas savoir laquelle prédire.
+
 ## Installation
 
 Python 3.10 ou plus récent.
@@ -75,7 +79,7 @@ cube_seg/
   dataset.py     Dataset PyTorch : sous-échantillonnage à 1 024 points, normalisation
   models.py      PointNetSeg (T-Net + caractéristiques locales et globales) et KPConvSeg
   train.py       entraînement, arrêt anticipé, évaluation (précision, IoU, confusion)
-  figures.py     courbes d'entraînement, rendu de segmentation et GIF de docs/
+  figures.py     courbes d'entraînement, rendu de segmentation, GIF et schéma de docs/
 tests/           tests pytest du générateur, du dataset, des modèles, des figures et d'un run complet
 results/         métriques des runs cités
 docs/            figures du README
