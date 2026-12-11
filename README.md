@@ -4,6 +4,10 @@
 
 Segmentation sémantique de nuages de points : pour chaque point d'un cube synthétique bruité et tourné au hasard, prédire la face à laquelle il appartient (6 classes). Deux architectures écrites en PyTorch, sans bibliothèque 3D : **PointNet** avec T-Net (Qi et al., 2017) et une version simplifiée de **KPConv** (Thomas et al., 2019).
 
+![Cube de test en rotation : vérité terrain à gauche, prédiction de PointNet à droite](docs/pointnet_world_so3_rotation.gif)
+
+*Cube de test non vu à l'entraînement (précision médiane du jeu de test, 96,7 %), vérité terrain à gauche, prédiction de PointNet à droite ; seules les faces tournées vers l'observateur sont dessinées.*
+
 ## Résultat
 
 | Modèle | Étiquetage | Rotation | Précision (test) | mIoU (test) |
