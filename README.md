@@ -11,7 +11,15 @@ Segmentation sémantique de nuages de points : pour chaque point d'un cube synth
 | PointNet + T-Net, 40 époques | `world` | uniforme sur SO(3) | **93,9 %** | **0,885** |
 | Code d'origine, 2025 (meilleurs checkpoints PointNet et KPConv) | `local` | aléatoire | 20,7 à 23,7 % *(validation)* | — |
 
-Le hasard est à 16,7 %. Le premier chiffre vient de [`results/pointnet_world_so3.json`](results/pointnet_world_so3.json) (150 cubes de test, 1 024 points chacun, graine 0) ; il se reproduit avec la commande du run de référence ci-dessous. Les seconds sont lus dans les checkpoints de 2025, non versionnés ; voir [`experiments/`](experiments/README.md).
+Le hasard est à 16,7 %. Le premier chiffre vient de [`results/pointnet_world_so3.json`](results/pointnet_world_so3.json) (150 cubes de test, 1 024 points chacun, graine 0) ; il se reproduit avec la commande du run de référence ci-dessous, et la réévaluation du modèle sauvegardé sur CPU (`python -m cube_seg.figures`) redonne 93,9 % et 0,885. Les seconds sont lus dans les checkpoints de 2025, non versionnés ; voir [`experiments/`](experiments/README.md).
+
+![Précision et perte par époque du run pointnet_world_so3 : la précision de validation passe de 39 % à 93 % en 40 époques](docs/pointnet_world_so3_courbes.png)
+
+La courbe de validation oscille fortement pendant la trentaine de premières époques, puis se stabilise quand la décroissance cosinus du taux d'apprentissage arrive à son terme ; les statistiques de normalisation par lot, estimées sur des lots de 16 nuages, en sont une cause probable.
+
+![Vérité terrain, prédiction et points mal classés pour le cube de test de précision médiane](docs/pointnet_world_so3_segmentation.png)
+
+Cube de test de précision médiane (pas le meilleur) : les deux premiers panneaux ne montrent que les faces tournées vers l'observateur, le troisième montre les 34 points mal classés sur 1 024, toutes faces confondues. Sur l'ensemble du test, la moitié des points mal classés sont à moins de 5 % du demi-côté d'une arête, contre 10 % de l'ensemble des points : les erreurs se concentrent près des arêtes, où le bruit gaussien brouille la frontière entre deux faces.
 
 **Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
 
@@ -50,6 +58,9 @@ python -m cube_seg.train --model pointnet --labels local --rotation z
 
 # Exporter des cubes au format texte « x y z label » (un fichier par cube)
 python -m cube_seg.generator --n 100 --out data/cubes
+
+# Figures de docs/ à partir d'un run entraîné (réévalue le modèle sur CPU, quelques secondes)
+python -m cube_seg.figures --run pointnet_world_so3
 ```
 
 Chaque run écrit `results/<run>.json` (configuration, historique par époque, précision, IoU par face, matrice de confusion sur le test) et `runs/<run>.pt` (poids du meilleur modèle en validation, non versionnés). `python -m cube_seg.train --help` liste toutes les options. `bash scripts/reproduce.sh` enchaîne les cinq runs de comparaison.
@@ -64,8 +75,20 @@ cube_seg/
   dataset.py     Dataset PyTorch : sous-échantillonnage à 1 024 points, normalisation
   models.py      PointNetSeg (T-Net + caractéristiques locales et globales) et KPConvSeg
   train.py       entraînement, arrêt anticipé, évaluation (précision, IoU, confusion)
-tests/           tests pytest du générateur, du dataset, des modèles et d'un run complet
+  figures.py     courbes d'entraînement, rendu de segmentation et GIF de docs/
+tests/           tests pytest du générateur, du dataset, des modèles, des figures et d'un run complet
 results/         métriques des runs cités
+docs/            figures du README
 scripts/         reproduction des runs
 experiments/     code d'origine (2025), conservé pour l'historique
 ```
+
+## Historique
+
+Le projet a d'abord été écrit en juin–juillet 2025, sous forme de scripts indépendants conservés dans [`experiments/`](experiments/README.md) :
+
+1. **Génération des données** : trois générateurs de cubes (bruit gaussien, densité variable, renforcement des bords, rotation aléatoire ou limitée à l'axe Z), un fichier texte `x y z label` par cube.
+2. **PointNet** : d'abord un MLP point par point, puis PointNet avec T-Net (caractéristiques locales et globales), validation, arrêt anticipé et courbes.
+3. **KPConv** : trois versions successives d'une convolution à points noyaux écrite à la main, avec checkpoints et métriques.
+
+Tous ces modèles plafonnaient entre 21 et 24 % de précision en validation. Le diagnostic (étiquetage mal posé, pas architecture insuffisante) et sa correction ont conduit au paquet `cube_seg/` actuel, qui reprend PointNet + T-Net et KPConv dans un code unique, testé et reproductible.
