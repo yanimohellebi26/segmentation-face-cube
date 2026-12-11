@@ -96,3 +96,7 @@ Le projet a d'abord été écrit en juin–juillet 2025, sous forme de scripts i
 3. **KPConv** : trois versions successives d'une convolution à points noyaux écrite à la main, avec checkpoints et métriques.
 
 Tous ces modèles plafonnaient entre 21 et 24 % de précision en validation. Le diagnostic (étiquetage mal posé, pas architecture insuffisante) et sa correction ont conduit au paquet `cube_seg/` actuel, qui reprend PointNet + T-Net et KPConv dans un code unique, testé et reproductible.
+
+## Licence
+
+MIT, voir [`LICENSE`](LICENSE).
