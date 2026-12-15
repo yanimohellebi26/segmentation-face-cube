@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml)
 
+**Démo en ligne : [segmentation-face-cube.vercel.app](https://segmentation-face-cube.vercel.app)**. PointNet tourne dans le navigateur (ONNX Runtime Web) sur des cubes tirés au hasard ; le dossier [`demo/`](demo/) contient la page et le modèle exporté.
+
 Segmentation sémantique de nuages de points : pour chaque point d'un cube synthétique bruité et tourné au hasard, prédire la face à laquelle il appartient (6 classes). Deux architectures écrites en PyTorch, sans bibliothèque 3D : **PointNet** avec T-Net (Qi et al., 2017) et une version simplifiée de **KPConv** (Thomas et al., 2019).
 
 ![Cube de test en rotation : vérité terrain à gauche, prédiction de PointNet à droite](docs/pointnet_world_so3_rotation.gif)
