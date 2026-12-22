@@ -71,6 +71,22 @@
         <strong>93,9&nbsp;%</strong> de précision point par point. Le bouton ci-dessous tire 100 nouveaux
         cubes dans votre navigateur, au niveau de bruit choisi, et mesure la précision ici même.
       </p>
+      <table class="scores">
+        <caption>Les mêmes 150 cubes de test, avec et sans apprentissage</caption>
+        <thead>
+          <tr><th scope="col">Méthode</th><th scope="col">Précision</th><th scope="col">mIoU</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Ajustement géométrique d'un cube</th><td>97,7&nbsp;%</td><td>0,954</td></tr>
+          <tr><th scope="row">PointNet</th><td>93,9&nbsp;%</td><td>0,885</td></tr>
+          <tr><th scope="row">Axe dominant de la coordonnée</th><td>55,5&nbsp;%</td><td>0,384</td></tr>
+        </tbody>
+      </table>
+      <p>
+        La géométrie fait mieux que PointNet&nbsp;: ajuster un cube au nuage par moindres carrés suffit,
+        sans entraînement. Un réseau n'est donc pas nécessaire ici. Le cube sert de banc d'essai pour
+        l'étiquetage, dont la section suivante explique le piège.
+      </p>
       <div class="bench-row">
         <button id="bench" type="button" disabled>Lancer la mesure</button>
         <progress id="bench-progress" hidden></progress>
@@ -92,7 +108,8 @@
         est floue. Et quand le cube est tourné d'environ 45° autour d'un axe, deux faces et leurs opposées
         partagent la même étiquette&nbsp;: «&nbsp;Classes présentes&nbsp;» tombe alors à 4. Sur 200 cubes
         tirés par ce générateur, cela arrive à 30 d'entre eux, dont la précision moyenne est de 83&nbsp;%,
-        contre 95&nbsp;% pour les autres.
+        contre 95&nbsp;% pour les autres. L'ajustement géométrique, lui, reste au-dessus de 94&nbsp;% sur
+        chacun des 150 cubes de test&nbsp;: ces erreurs-là tiennent au réseau plus qu'au bruit.
       </p>
       <p>
         Le modèle a été entraîné avec un bruit de 0,020. Sur les mêmes 200 cubes, la précision moyenne

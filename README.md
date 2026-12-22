@@ -12,12 +12,16 @@ Segmentation sémantique de nuages de points : pour chaque point d'un cube synth
 
 ## Résultat
 
-| Modèle | Étiquetage | Rotation | Précision (test) | mIoU (test) |
+| Méthode | Étiquetage | Rotation | Précision (test) | mIoU (test) |
 |---|---|---|---|---|
-| PointNet + T-Net, 40 époques | `world` | uniforme sur SO(3) | **93,9 %** | **0,885** |
+| Ajustement géométrique d'un cube, sans apprentissage | `world` | uniforme sur SO(3) | **97,7 %** | **0,954** |
+| PointNet + T-Net, 40 époques | `world` | uniforme sur SO(3) | 93,9 % | 0,885 |
+| Axe dominant de la coordonnée, sans apprentissage | `world` | uniforme sur SO(3) | 55,5 % | 0,384 |
 | Code d'origine, 2025 (meilleurs checkpoints PointNet et KPConv) | `local` | aléatoire | 20,7 à 23,7 % *(validation)* | — |
 
-Le hasard est à 16,7 %. Le premier chiffre vient de [`results/pointnet_world_so3.json`](results/pointnet_world_so3.json) (150 cubes de test, 1 024 points chacun, graine 0) ; il se reproduit avec la commande du run de référence ci-dessous, et la réévaluation du modèle sauvegardé sur CPU (`python -m cube_seg.figures`) redonne 93,9 % et 0,885. Les seconds sont lus dans les checkpoints de 2025, non versionnés ; voir [`experiments/`](experiments/README.md).
+**La géométrie fait mieux que PointNet.** Ajuster un cube au nuage par moindres carrés (`cube_seg/baseline.py`, NumPy seul, sans étiquette ni entraînement) donne 97,7 % sur les mêmes 150 cubes, et au moins 94,4 % sur chacun d'eux. Personne n'a donc besoin d'un réseau pour segmenter un cube : le cube sert ici de banc d'essai de l'étiquetage, assez simple pour savoir ce qu'un modèle devrait trouver et donc pour repérer une étiquette mal posée. La règle de l'axe dominant, qui ignore la rotation, situe l'autre extrémité : PointNet a bien appris à tenir compte de l'orientation du cube.
+
+Le hasard est à 16,7 %. Les deux références sont dans [`results/baseline_geometrique.json`](results/baseline_geometrique.json) (`python -m cube_seg.baseline`, moins d'une minute sur CPU). Le chiffre de PointNet vient de [`results/pointnet_world_so3.json`](results/pointnet_world_so3.json) (150 cubes de test, 1 024 points chacun, graine 0) ; il se reproduit avec la commande du run de référence ci-dessous, et la réévaluation du modèle sauvegardé sur CPU (`python -m cube_seg.figures`) redonne 93,9 % et 0,885. Les chiffres de 2025 sont lus dans les checkpoints de 2025, non versionnés ; voir [`experiments/`](experiments/README.md).
 
 ![Précision et perte par époque du run pointnet_world_so3 : la précision de validation passe de 39 % à 93 % en 40 époques](docs/pointnet_world_so3_courbes.png)
 
@@ -25,7 +29,7 @@ La courbe de validation oscille fortement pendant la trentaine de premières ép
 
 ![Vérité terrain, prédiction et points mal classés pour le cube de test de précision médiane](docs/pointnet_world_so3_segmentation.png)
 
-Cube de test de précision médiane (pas le meilleur) : les deux premiers panneaux ne montrent que les faces tournées vers l'observateur, le troisième montre les 34 points mal classés sur 1 024, toutes faces confondues. Sur l'ensemble du test, la moitié des points mal classés sont à moins de 5 % du demi-côté d'une arête, contre 10 % de l'ensemble des points : les erreurs se concentrent près des arêtes, où le bruit gaussien brouille la frontière entre deux faces.
+Cube de test de précision médiane (pas le meilleur) : les deux premiers panneaux ne montrent que les faces tournées vers l'observateur, le troisième montre les 34 points mal classés sur 1 024, toutes faces confondues. Sur l'ensemble du test, la moitié des points mal classés sont à moins de 5 % du demi-côté d'une arête, contre 10 % de l'ensemble des points : les erreurs se concentrent près des arêtes, où le bruit gaussien brouille la frontière entre deux faces. Le bruit n'explique pourtant pas tout : l'ajustement géométrique, sur les mêmes points, ne se trompe que sur 2,3 % d'entre eux, contre 6,1 % pour PointNet.
 
 **Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
 
@@ -66,6 +70,9 @@ python -m cube_seg.train --model kpconv --labels world --rotation so3
 python -m cube_seg.train --model pointnet --labels local --rotation so3
 python -m cube_seg.train --model pointnet --labels local --rotation z
 
+# Références sans apprentissage (axe dominant, ajustement d'un cube) sur le même jeu de test
+python -m cube_seg.baseline
+
 # Exporter des cubes au format texte « x y z label » (un fichier par cube)
 python -m cube_seg.generator --n 100 --out data/cubes
 
@@ -85,8 +92,9 @@ cube_seg/
   dataset.py     Dataset PyTorch : sous-échantillonnage à 1 024 points, normalisation
   models.py      PointNetSeg (T-Net + caractéristiques locales et globales) et KPConvSeg
   train.py       entraînement, arrêt anticipé, évaluation (précision, IoU, confusion)
+  baseline.py    références sans apprentissage : axe dominant et ajustement d'un cube
   figures.py     courbes d'entraînement, rendu de segmentation, GIF et schéma de docs/
-tests/           tests pytest du générateur, du dataset, des modèles, des figures et d'un run complet
+tests/           tests pytest du générateur, du dataset, des modèles, des références, des figures et d'un run complet
 results/         métriques des runs cités
 docs/            figures du README
 scripts/         reproduction des runs

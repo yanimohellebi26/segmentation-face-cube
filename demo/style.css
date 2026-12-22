@@ -277,6 +277,37 @@ progress {
   font-variant-numeric: tabular-nums;
 }
 
+.scores {
+  width: 100%;
+  max-width: 480px;
+  margin: 28px 0 16px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.scores caption {
+  padding-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.scores th,
+.scores td {
+  padding: 8px 0 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.scores th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.scores tbody th {
+  font-weight: 400;
+}
+
 .facts {
   color: var(--ink-2);
   font-size: 0.9rem;
