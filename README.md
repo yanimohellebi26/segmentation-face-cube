@@ -31,7 +31,7 @@ La courbe de validation oscille fortement pendant la trentaine de premières ép
 
 Cube de test de précision médiane (pas le meilleur) : les deux premiers panneaux ne montrent que les faces tournées vers l'observateur, le troisième montre les 34 points mal classés sur 1 024, toutes faces confondues. Sur l'ensemble du test, la moitié des points mal classés sont à moins de 5 % du demi-côté d'une arête, contre 10 % de l'ensemble des points : les erreurs se concentrent près des arêtes, où le bruit gaussien brouille la frontière entre deux faces. Le bruit n'explique pourtant pas tout : l'ajustement géométrique, sur les mêmes points, ne se trompe que sur 2,3 % d'entre eux, contre 6,1 % pour PointNet.
 
-**Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
+**Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. Le plafond attendu dépend de la rotation : le hasard (16,7 %) quand elle est uniforme sur SO(3), environ 50 % quand elle se limite à l'axe Z, car les faces +Z et −Z restent alors identifiables et seules les quatre faces latérales sont indiscernables. Ces plafonds sont calculés, pas encore mesurés avec le code actuel, et KPConv n'a pas encore de score sur l'étiquetage `world`. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
 
 ![Même nuage de points tiré avec la rotation R ou R·S : l'étiquetage local donne des couleurs différentes aux mêmes faces, l'étiquetage world des couleurs identiques](docs/etiquetage_local_vs_world.png)
 
@@ -80,7 +80,7 @@ python -m cube_seg.generator --n 100 --out data/cubes
 python -m cube_seg.figures --run pointnet_world_so3
 ```
 
-Chaque run écrit `results/<run>.json` (configuration, historique par époque, précision, IoU par face, matrice de confusion sur le test) et `runs/<run>.pt` (poids du meilleur modèle en validation, non versionnés). `python -m cube_seg.train --help` liste toutes les options. `bash scripts/reproduce.sh` enchaîne les cinq runs de comparaison.
+Chaque run écrit `results/<run>.json` (configuration, historique par époque, précision, IoU par face, matrice de confusion sur le test) et `runs/<run>.pt` (poids du meilleur modèle en validation, non versionnés). `python -m cube_seg.train --help` liste toutes les options. `bash scripts/reproduce.sh` enchaîne les cinq configurations de comparaison avec trois graines (GPU conseillé), puis `python -m cube_seg.summary` en tire le tableau moyenne ± écart-type.
 
 Les données sont générées en mémoire à chaque run, avec une graine fixe : rien à télécharger.
 
@@ -93,6 +93,7 @@ cube_seg/
   models.py      PointNetSeg (T-Net + caractéristiques locales et globales) et KPConvSeg
   train.py       entraînement, arrêt anticipé, évaluation (précision, IoU, confusion)
   baseline.py    références sans apprentissage : axe dominant et ajustement d'un cube
+  summary.py     moyenne et écart-type des runs répétés sur plusieurs graines
   figures.py     courbes d'entraînement, rendu de segmentation, GIF et schéma de docs/
 tests/           tests pytest du générateur, du dataset, des modèles, des références, des figures et d'un run complet
 results/         métriques des runs cités
