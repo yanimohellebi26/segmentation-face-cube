@@ -33,7 +33,7 @@ A clean, controlled benchmark for evaluating 3D segmentation models — simple e
 `AI/ML` · `3D Deep Learning` · `Computer Vision`
 
 ## Status
-In Progress
+PointNet trained, evaluated and online (browser demo). KPConv implemented, not yet scored with the corrected labels.
 
 ## Complexity
 ⭐⭐⭐⭐⭐ Advanced

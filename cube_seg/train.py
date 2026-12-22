@@ -31,6 +31,22 @@ def run_name(args: argparse.Namespace) -> str:
     return args.name or f"{args.model}_{args.labels}_{args.rotation}"
 
 
+def scores_from_confusion(confusion: torch.Tensor) -> dict:
+    """Précision, IoU par classe et mIoU d'une matrice de confusion (lignes : vérité terrain)."""
+    cm = confusion.double()
+    tp = cm.diag()
+    union = cm.sum(0) + cm.sum(1) - tp
+    present = cm.sum(1) > 0
+    iou = torch.where(union > 0, tp / union.clamp(min=1), torch.zeros_like(tp))
+    return {
+        "accuracy": (tp.sum() / cm.sum()).item(),
+        "miou": iou[present].mean().item(),
+        "iou_per_class": {name: round(v, 4) for name, v in zip(FACE_NAMES, iou.tolist(), strict=True)},
+        "majority_class_rate": (cm.sum(1).max() / cm.sum()).item(),
+        "confusion": confusion.tolist(),
+    }
+
+
 @torch.no_grad()
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> dict:
     """Perte, précision point par point, IoU par classe, mIoU et matrice de confusion."""
@@ -46,19 +62,7 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device) -> dict
         confusion += torch.bincount(
             labels.reshape(-1).cpu() * NUM_CLASSES + pred, minlength=NUM_CLASSES**2
         ).reshape(NUM_CLASSES, NUM_CLASSES)
-    cm = confusion.double()
-    tp = cm.diag()
-    union = cm.sum(0) + cm.sum(1) - tp
-    present = cm.sum(1) > 0
-    iou = torch.where(union > 0, tp / union.clamp(min=1), torch.zeros_like(tp))
-    return {
-        "loss": loss_sum / max(n_batches, 1),
-        "accuracy": (tp.sum() / cm.sum()).item(),
-        "miou": iou[present].mean().item(),
-        "iou_per_class": {name: round(v, 4) for name, v in zip(FACE_NAMES, iou.tolist(), strict=True)},
-        "majority_class_rate": (cm.sum(1).max() / cm.sum()).item(),
-        "confusion": confusion.tolist(),
-    }
+    return {"loss": loss_sum / max(n_batches, 1), **scores_from_confusion(confusion)}
 
 
 def train(args: argparse.Namespace) -> dict:

@@ -14,7 +14,7 @@ A Python generator creates random cube point clouds with per-point face labels. 
 
 ## Status
 
-✅ PointNet baseline complete — KPConv comparison ongoing.
+PointNet is trained and evaluated: 93.9% point accuracy on 150 test cubes, against 97.7% for a geometric cube fit without learning. KPConv is implemented and tested, but has no published score with the corrected labels yet (`scripts/reproduce.sh`).
 
 ## Tech Stack
 
