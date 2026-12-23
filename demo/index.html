@@ -3,65 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Segmentation des faces d'un cube 3D — démo PointNet dans le navigateur</title>
-  <meta name="description" content="PointNet segmente les faces d'un cube 3D bruité et tourné au hasard, directement dans votre navigateur avec ONNX Runtime Web. 93,9 % de précision sur le jeu de test.">
-  <meta property="og:title" content="Segmentation des faces d'un cube 3D — PointNet dans le navigateur">
-  <meta property="og:description" content="Un cube bruité, tourné au hasard : PointNet prédit la face de chacun de ses 1 024 points, ici, sans serveur.">
-  <meta property="og:image" content="https://raw.githubusercontent.com/yanimohellebi26/segmentation-face-cube/main/docs/pointnet_world_so3_segmentation.png">
-  <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 9v14l-12 6-12-6V9z' fill='%23519ced'/%3E%3Cpath d='M16 15 28 9v14l-12 6z' fill='%231757ac'/%3E%3Cpath d='M16 15 4 9 16 3l12 6z' fill='%23f47230'/%3E%3C/svg%3E">
+  <title>Un cube, 24 étiquetages : segmentation de faces avec PointNet dans le navigateur</title>
+  <meta name="description" content="Le même nuage de points, étiqueté avant ou après la rotation du cube : pourquoi PointNet restait sous 24 % de précision, et comment il atteint 93,9 %. Démo dans le navigateur.">
+  <meta property="og:title" content="Un cube, 24 étiquetages : PointNet dans le navigateur">
+  <meta property="og:description" content="Appliquez une des 24 rotations du cube : les points ne bougent pas, les étiquettes d'origine si.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/yanimohellebi26/segmentation-face-cube/main/docs/demo_patron.png">
+  <meta name="theme-color" content="#c9c7c1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M1 12h8v8H1z' fill='%23bcd3e6'/%3E%3Cpath d='M9 12h8v8H9z' fill='%2355a083'/%3E%3Cpath d='M17 12h7v8h-7z' fill='%235f93c4'/%3E%3Cpath d='M24 12h7v8h-7z' fill='%23b9dac5'/%3E%3Cpath d='M9 4h8v8H9z' fill='%23d97b50'/%3E%3Cpath d='M9 20h8v8H9z' fill='%23f0c09a'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <main>
-    <header class="intro">
-      <p class="eyebrow">Démo · PointNet exécuté dans votre navigateur</p>
-      <h1>Segmentation des faces d'un cube 3D</h1>
+    <header>
+      <h1>Un cube, 24 étiquetages</h1>
       <p class="lede">
-        Un cube est tiré au hasard : taille, densité, bruit et rotation quelconque dans l'espace.
-        PointNet, entraîné sur des cubes synthétiques, prédit pour chacun de ses 1&nbsp;024 points
-        la face à laquelle il appartient. Le réseau tourne ici, avec ONNX Runtime Web&nbsp;: aucun
-        point n'est envoyé à un serveur.
+        PointNet doit retrouver la face de chaque point d'un cube tourné au hasard. Si l'on numérote les
+        faces avant de tourner le cube, un même nuage de points a 24 réponses. Après, il n'en a qu'une.
       </p>
     </header>
 
-    <section class="viewer" aria-label="Visualisation du cube">
-      <div class="panels">
-        <figure>
-          <canvas id="truth" aria-label="Vérité terrain : chaque point coloré selon sa face"></canvas>
-          <figcaption>Vérité terrain</figcaption>
-        </figure>
-        <figure>
-          <canvas id="pred" aria-label="Prédiction de PointNet, mêmes couleurs"></canvas>
-          <figcaption>Prédiction de PointNet</figcaption>
-        </figure>
-        <figure>
-          <canvas id="errors" aria-label="Points mal classés en rouge"></canvas>
-          <figcaption>Erreurs <span class="key key-error"></span> mal classé <span class="key key-ok"></span> correct</figcaption>
-        </figure>
-        <p id="status" class="status" role="status" hidden></p>
-      </div>
-      <ul id="legend" class="legend" aria-label="Couleur de chaque face"></ul>
-      <p class="hint">Faites glisser un panneau pour tourner le cube.</p>
-
+    <section class="stage" aria-label="Le même nuage de points, étiqueté de deux façons">
+      <figure>
+        <figcaption><h2>Étiqueté avant rotation</h2></figcaption>
+        <canvas id="before" class="net" role="img"></canvas>
+      </figure>
+      <figure>
+        <figcaption><h2>Étiqueté après rotation</h2></figcaption>
+        <canvas id="after" class="net" role="img"></canvas>
+      </figure>
       <div class="controls">
-        <button id="new" type="button" class="primary">Nouveau cube</button>
+        <button id="rotate" type="button" class="primary">Appliquer une des 24 rotations</button>
+        <button id="new" type="button">Nouveau cube</button>
+        <button id="fold" type="button">Replier le cube</button>
+        <label class="check"><input id="bare" type="checkbox"> Points seuls</label>
         <label class="slider">
           <span>Bruit <output id="noise-value" for="noise"></output></span>
           <input id="noise" type="range" min="0" max="0.08" step="0.005" value="0.02">
         </label>
-        <label class="check"><input id="hidden" type="checkbox"> Montrer les faces cachées</label>
-        <button id="spin" type="button" aria-pressed="true">Arrêter la rotation</button>
       </div>
+      <p id="fold-hint" class="hint" hidden>Faites glisser un cube pour le tourner.</p>
+      <p id="told" class="told" role="status"></p>
+    </section>
 
-      <dl class="stats">
-        <div><dt>Précision sur ce cube</dt><dd id="acc">—</dd></div>
-        <div><dt>Points mal classés</dt><dd id="err">—</dd></div>
-        <div><dt>Classes présentes</dt><dd id="classes">—</dd></div>
-        <div><dt>Inférence</dt><dd id="time">—</dd></div>
-        <div><dt>Cube n°</dt><dd id="seed">—</dd></div>
-      </dl>
+    <section class="trap">
+      <h2>Le piège</h2>
+      <p>
+        Un cube a 24 rotations qui le ramènent sur lui-même. Appliquez-en une&nbsp;: les points restent en
+        place, mais les faces numérotées avant la rotation échangent leurs étiquettes. Le code d'origine
+        apprenait donc à partir de réponses contradictoires pour un même nuage, et aucun réseau ne dépassait
+        24&nbsp;% de précision.
+      </p>
+      <p>
+        L'étiquetage corrigé regarde le cube une fois posé&nbsp;: chaque face prend le nom de l'axe du repère
+        (±X, ±Y, ±Z) le plus proche de sa normale. Il ne dépend que de ce que le réseau voit, et la tâche
+        devient apprenable.
+      </p>
+    </section>
+
+    <section class="result">
+      <h2>Les erreurs de PointNet, face par face</h2>
+      <div class="result-grid">
+        <div class="sheet">
+          <canvas id="errors" class="net" role="img" aria-label="Patron du même cube. Les points mal classés sont cerclés et prennent la couleur de la face prédite ; le tableau voisin donne le détail."></canvas>
+          <p id="status" class="status" role="status" hidden></p>
+        </div>
+        <div class="margin">
+          <p class="total"><strong id="acc">…</strong> <span id="err"></span></p>
+          <table class="faces">
+            <thead>
+              <tr><th scope="col">Face</th><th scope="col">Erreurs</th><th scope="col">Surtout pris pour</th></tr>
+            </thead>
+            <tbody id="by-face"></tbody>
+          </table>
+          <p class="hint">
+            Un point cerclé est mal classé&nbsp;; il prend la couleur de la face que PointNet a choisie.
+          </p>
+          <p id="shared" class="shared" hidden></p>
+          <p class="hint">
+            Cube n° <span id="seed"></span>, inférence en <span id="time">…</span>. Le réseau tourne dans votre
+            navigateur, avec ONNX Runtime Web&nbsp;: aucun point n'est envoyé à un serveur.
+          </p>
+        </div>
+      </div>
     </section>
 
     <section class="bench">
@@ -85,39 +110,31 @@
       <p>
         La géométrie fait mieux que PointNet&nbsp;: ajuster un cube au nuage par moindres carrés suffit,
         sans entraînement. Un réseau n'est donc pas nécessaire ici. Le cube sert de banc d'essai pour
-        l'étiquetage, dont la section suivante explique le piège.
+        l'étiquetage.
       </p>
       <div class="bench-row">
         <button id="bench" type="button" disabled>Lancer la mesure</button>
-        <progress id="bench-progress" hidden></progress>
+        <progress id="bench-progress" aria-label="Avancement de la mesure" hidden></progress>
       </div>
       <p id="bench-result" class="bench-result" aria-live="polite"></p>
     </section>
 
     <section class="explain">
-      <h2>Comment lire le résultat</h2>
+      <h2>D'où viennent les erreurs restantes</h2>
       <p>
-        Chaque face est étiquetée par l'axe du repère (±X, ±Y, ±Z) le plus proche de sa normale
-        <em>après</em> rotation. Le code d'origine étiquetait les faces <em>avant</em> la rotation&nbsp;: or
-        un cube a 24 rotations qui le laissent inchangé, si bien que deux tirages donnaient le même nuage
-        avec des étiquettes permutées, et aucun réseau ne dépassait 24&nbsp;% de précision. Une fois
-        l'étiquetage corrigé, la tâche devient apprenable.
-      </p>
-      <p>
-        Les erreurs restantes viennent surtout de deux cas. Près des arêtes, la frontière entre deux faces
-        est floue. Et quand le cube est tourné d'environ 45° autour d'un axe, deux faces et leurs opposées
-        partagent la même étiquette&nbsp;: «&nbsp;Classes présentes&nbsp;» tombe alors à 4. Sur 200 cubes
-        tirés par ce générateur, cela arrive à 30 d'entre eux, dont la précision moyenne est de 83&nbsp;%,
-        contre 95&nbsp;% pour les autres. L'ajustement géométrique, lui, reste au-dessus de 94&nbsp;% sur
-        chacun des 150 cubes de test&nbsp;: ces erreurs-là tiennent au réseau plus qu'au bruit.
+        Près des arêtes, la frontière entre deux faces est floue. Et quand le cube est tourné d'environ 45°
+        autour d'un axe, deux faces et leurs opposées partagent la même étiquette&nbsp;: il n'en reste que 4
+        sur 6. Sur 200 cubes tirés par ce générateur, cela arrive à 30 d'entre eux, dont la précision moyenne
+        est de 83&nbsp;%, contre 95&nbsp;% pour les autres. L'ajustement géométrique, lui, reste au-dessus de
+        94&nbsp;% sur chacun des 150 cubes de test&nbsp;: ces erreurs-là tiennent au réseau plus qu'au bruit.
       </p>
       <p>
         Le modèle a été entraîné avec un bruit de 0,020. Sur les mêmes 200 cubes, la précision moyenne
         passe de 93&nbsp;% à ce niveau à 87&nbsp;% avec un bruit de 0,080, le maximum du curseur.
       </p>
       <p class="facts">
-        PointNet avec T-Net · 1,67 million de paramètres · entraîné sur 600 cubes, 40 époques, PyTorch ·
-        exporté en ONNX (logits identiques à PyTorch à 10<sup>−5</sup> près sur le jeu de test).
+        PointNet avec T-Net, 1,67 million de paramètres, entraîné sur 600 cubes pendant 40 époques avec PyTorch,
+        puis exporté en ONNX (logits identiques à PyTorch à 10<sup>−5</sup> près sur le jeu de test).
       </p>
     </section>
 
@@ -126,6 +143,6 @@
       <span>Licence MIT</span>
     </footer>
   </main>
-  <noscript><p class="status">Cette démo a besoin de JavaScript.</p></noscript>
+  <noscript><p>Cette démo a besoin de JavaScript.</p></noscript>
 </body>
 </html>

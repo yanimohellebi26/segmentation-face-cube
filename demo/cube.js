@@ -118,6 +118,7 @@ export function generateCube(rng, {
   const points = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
   const labels = new Uint8Array(count);
+  const faces = new Uint8Array(count);
   let i = 0;
   for (let f = 0; f < NUM_CLASSES; f++) {
     const [b0, b1] = FACE_BASES[f];
@@ -132,14 +133,16 @@ export function generateCube(rng, {
       points.set(rotate(rotation, p), 3 * i);
       normals.set(rotatedNormal, 3 * i);
       labels[i] = labelsPerFace[f];
+      faces[i] = f;
     }
   }
-  return { points, normals, labels, count, rotation, scale, noiseStd, labelsPerFace };
+  return { points, normals, labels, faces, count, rotation, scale, noiseStd, labelsPerFace };
 }
 
 /**
  * Sous-échantillonne k points (sans remise s'il y en a assez, comme CubeDataset) puis
- * normalise : centrage sur la moyenne et division par la plus grande norme.
+ * normalise : centrage sur la moyenne et division par la plus grande norme. La face d'origine
+ * de chaque point, la moyenne et le rayon servent à l'affichage, le modèle ne les voit pas.
  */
 export function preprocess(cube, rng, k = 1024) {
   const index = Array.from({ length: cube.count }, (_, j) => j);
@@ -157,6 +160,7 @@ export function preprocess(cube, rng, k = 1024) {
   const points = new Float32Array(k * 3);
   const normals = new Float32Array(k * 3);
   const labels = new Uint8Array(k);
+  const faces = new Uint8Array(k);
   const mean = [0, 0, 0];
   chosen.forEach((src, j) => {
     for (let d = 0; d < 3; d++) {
@@ -165,6 +169,7 @@ export function preprocess(cube, rng, k = 1024) {
       mean[d] += cube.points[3 * src + d] / k;
     }
     labels[j] = cube.labels[src];
+    faces[j] = cube.faces[src];
   });
   let radius = 0;
   for (let j = 0; j < k; j++) {
@@ -176,7 +181,7 @@ export function preprocess(cube, rng, k = 1024) {
     radius = Math.max(radius, Math.sqrt(r2));
   }
   if (radius > 0) for (let j = 0; j < 3 * k; j++) points[j] /= radius;
-  return { points, normals, labels, count: k };
+  return { points, normals, labels, faces, mean, radius, count: k };
 }
 
 /** Indice du maximum de chaque ligne de logits (k × NUM_CLASSES). */

@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml)
 
-**Démo en ligne : [segmentation-face-cube.vercel.app](https://segmentation-face-cube.vercel.app)**. PointNet tourne dans le navigateur (ONNX Runtime Web) sur des cubes tirés au hasard ; le dossier [`demo/`](demo/) contient la page et le modèle exporté.
+**Démo en ligne : [segmentation-face-cube.vercel.app](https://segmentation-face-cube.vercel.app)**. Un bouton applique une des 24 rotations du cube : les points ne bougent pas, les étiquettes posées avant la rotation se permutent, celles posées après restent en place. PointNet tourne dans le navigateur (ONNX Runtime Web) et ses erreurs s'affichent face par face ; le dossier [`demo/`](demo/) contient la page et le modèle exporté.
+
+[![Démo : le même nuage de points déplié en deux patrons, étiqueté avant puis après la rotation](docs/demo_patron.png)](https://segmentation-face-cube.vercel.app)
 
 Segmentation sémantique de nuages de points : pour chaque point d'un cube synthétique bruité et tourné au hasard, prédire la face à laquelle il appartient (6 classes). Deux architectures écrites en PyTorch, sans bibliothèque 3D : **PointNet** avec T-Net (Qi et al., 2017) et une version simplifiée de **KPConv** (Thomas et al., 2019).
 
@@ -57,6 +59,7 @@ pip install -r requirements.txt
 # Tests (quelques secondes sur CPU)
 pip install -r requirements-dev.txt
 pytest -q
+node --test tests/demo_cube.test.mjs tests/demo_patron.test.mjs   # démo web : générateur et patron
 ruff check .   # lint, comme la CI (.github/workflows/ci.yml)
 
 # Essai rapide sur CPU : 2 époques sur 32 cubes, pour vérifier que tout tourne
@@ -95,7 +98,8 @@ cube_seg/
   baseline.py    références sans apprentissage : axe dominant et ajustement d'un cube
   summary.py     moyenne et écart-type des runs répétés sur plusieurs graines
   figures.py     courbes d'entraînement, rendu de segmentation, GIF et schéma de docs/
-tests/           tests pytest du générateur, du dataset, des modèles, des références, des figures et d'un run complet
+demo/            page web : cube.js (générateur), patron.js (24 rotations, dépliage), app.js, modèle ONNX
+tests/           tests JavaScript de la démo et tests pytest du générateur, du dataset, des modèles, des références, des figures et d'un run complet
 results/         métriques des runs cités
 docs/            figures du README
 scripts/         reproduction des runs
