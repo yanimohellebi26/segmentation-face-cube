@@ -17,9 +17,18 @@ Segmentation sémantique de nuages de points : pour chaque point d'un cube synth
 | Méthode | Étiquetage | Rotation | Précision (test) | mIoU (test) |
 |---|---|---|---|---|
 | Ajustement géométrique d'un cube, sans apprentissage | `world` | uniforme sur SO(3) | **97,7 %** | **0,954** |
-| PointNet + T-Net, 40 époques | `world` | uniforme sur SO(3) | 93,9 % | 0,885 |
+| KPConv, 3 graines | `world` | uniforme sur SO(3) | 91,6 ± 0,7 % | 0,844 ± 0,011 |
+| PointNet + T-Net, 3 graines | `world` | uniforme sur SO(3) | 83,1 ± 9,6 % | 0,718 ± 0,148 |
+| PointNet + T-Net, meilleure graine (modèle de la démo) | `world` | uniforme sur SO(3) | 93,9 % | 0,885 |
 | Axe dominant de la coordonnée, sans apprentissage | `world` | uniforme sur SO(3) | 55,5 % | 0,384 |
+| PointNet + T-Net, 3 graines | `local` | axe Z seulement | 48,0 ± 0,4 % | 0,373 ± 0,016 |
+| KPConv, 3 graines | `local` | uniforme sur SO(3) | 16,2 ± 0,6 % | 0,075 ± 0,004 |
+| PointNet + T-Net, 3 graines | `local` | uniforme sur SO(3) | 16,2 ± 0,3 % | 0,072 ± 0,014 |
 | Code d'origine, 2025 (meilleurs checkpoints PointNet et KPConv) | `local` | aléatoire | 20,7 à 23,7 % *(validation)* | — |
+
+Moyenne ± écart-type sur les graines 0, 1 et 2, qui changent à la fois les poids de départ et les cubes tirés (`python -m cube_seg.summary`).
+
+**KPConv est stable, PointNet non.** Les trois runs de KPConv donnent entre 90,8 et 92,2 %. Ceux de PointNet donnent 93,9, 80,1 et 75,4 % : l'arrêt anticipé a coupé les deux derniers après 22 et 15 époques, alors que la validation oscille encore beaucoup à ce stade. Le 93,9 % est donc un bon tirage, pas la performance habituelle de ce réglage.
 
 **La géométrie fait mieux que PointNet.** Ajuster un cube au nuage par moindres carrés (`cube_seg/baseline.py`, NumPy seul, sans étiquette ni entraînement) donne 97,7 % sur les mêmes 150 cubes, et au moins 94,4 % sur chacun d'eux. Personne n'a donc besoin d'un réseau pour segmenter un cube : le cube sert ici de banc d'essai de l'étiquetage, assez simple pour savoir ce qu'un modèle devrait trouver et donc pour repérer une étiquette mal posée. La règle de l'axe dominant, qui ignore la rotation, situe l'autre extrémité : PointNet a bien appris à tenir compte de l'orientation du cube.
 
@@ -33,7 +42,7 @@ La courbe de validation oscille fortement pendant la trentaine de premières ép
 
 Cube de test de précision médiane (pas le meilleur) : les deux premiers panneaux ne montrent que les faces tournées vers l'observateur, le troisième montre les 34 points mal classés sur 1 024, toutes faces confondues. Sur l'ensemble du test, la moitié des points mal classés sont à moins de 5 % du demi-côté d'une arête, contre 10 % de l'ensemble des points : les erreurs se concentrent près des arêtes, où le bruit gaussien brouille la frontière entre deux faces. Le bruit n'explique pourtant pas tout : l'ajustement géométrique, sur les mêmes points, ne se trompe que sur 2,3 % d'entre eux, contre 6,1 % pour PointNet.
 
-**Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. Le plafond attendu dépend de la rotation : le hasard (16,7 %) quand elle est uniforme sur SO(3), environ 50 % quand elle se limite à l'axe Z, car les faces +Z et −Z restent alors identifiables et seules les quatre faces latérales sont indiscernables. Ces plafonds sont calculés, pas encore mesurés avec le code actuel, et KPConv n'a pas encore de score sur l'étiquetage `world`. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
+**Pourquoi un tel écart.** Le code d'origine étiquetait chaque point par l'indice de sa face *avant* la rotation aléatoire. Or un cube a 24 rotations qui le laissent invariant : deux tirages qui ne diffèrent que par l'une d'elles donnent le même nuage de points avec des étiquettes permutées. L'étiquette n'était donc pas une fonction de ce que le réseau voit, et aucun modèle ne pouvait dépasser le hasard de beaucoup. Le plafond attendu dépend de la rotation : le hasard (16,7 %) quand elle est uniforme sur SO(3), environ 50 % quand elle se limite à l'axe Z, car les faces +Z et −Z restent alors identifiables et seules les quatre faces latérales sont indiscernables. Les runs le confirment : 16,2 % sur SO(3) pour les deux architectures, et 48,0 % autour de Z. L'étiquetage `world` attribue à chaque face l'axe du repère monde (±X, ±Y, ±Z) le plus proche de sa normale *après* rotation : il ne dépend que de la géométrie observée, et la tâche devient apprenable. Contrepartie : quand le cube est tourné d'environ 45° autour d'un axe, deux faces peuvent partager la même étiquette, et un cube ne contient alors pas les six classes.
 
 ![Même nuage de points tiré avec la rotation R ou R·S : l'étiquetage local donne des couleurs différentes aux mêmes faces, l'étiquetage world des couleurs identiques](docs/etiquetage_local_vs_world.png)
 
