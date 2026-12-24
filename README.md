@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml)
 
+> **In English.** Which face of a cube does each point of a 3D cloud belong to? With labels attached to the cube before its rotation, the task cannot be learned: neural networks stay at chance level, 16.2%. With labels fixed in space, KPConv reaches 91.6 ± 0.7% and PointNet 83.1 ± 9.6% over three seeds. Fitting a cube by least squares, with no learning at all, does better than both: 97.7%. The cubes are synthetic. [Compare the predictions](https://segmentation-face-cube.vercel.app).
+
 **Démo en ligne : [segmentation-face-cube.vercel.app](https://segmentation-face-cube.vercel.app)**. Un bouton applique une des 24 rotations du cube : les points ne bougent pas, les étiquettes posées avant la rotation se permutent, celles posées après restent en place. PointNet tourne dans le navigateur (ONNX Runtime Web) et ses erreurs s'affichent face par face ; le dossier [`demo/`](demo/) contient la page et le modèle exporté.
 
 [![Démo : le même nuage de points déplié en deux patrons, étiqueté avant puis après la rotation](docs/demo_patron.png)](https://segmentation-face-cube.vercel.app)
