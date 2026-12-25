@@ -51,5 +51,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Tests de la démo web (générateur et patron)
-        run: node --test tests/demo_cube.test.mjs tests/demo_patron.test.mjs
+      - name: Tests de la démo web (générateur, patron et textes)
+        run: node --test tests/demo_cube.test.mjs tests/demo_patron.test.mjs tests/demo_textes.test.mjs

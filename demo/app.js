@@ -6,6 +6,9 @@ import {
   PLACES, bestFrame, corners, faceOf, labelsAfter, labelsBefore, multiply, netEdges, scaleRotation, symmetries,
   tabOutline, transpose, unfold,
 } from "./patron.js";
+import { TEXTS, parseHash } from "./textes.js";
+
+const T = TEXTS[document.documentElement.lang] ?? TEXTS.fr;
 
 const ORT_VERSION = "1.31.1";
 const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
@@ -19,13 +22,11 @@ const BLANK = "#eceae5";
 const INK = "#000000";
 const ROTATIONS = symmetries();
 const PLACE_NAMES = Object.keys(PLACES);
-// Place de chaque face sur la croix couchée, celle du patron des erreurs.
-const WHERE = { base: "centre", right: "droite", left: "gauche", up: "haut", down: "bas", back: "bout" };
 
 const $ = (id) => document.getElementById(id);
-const percent = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const integer = new Intl.NumberFormat("fr-FR");
-const decimal = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const percent = new Intl.NumberFormat(T.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const integer = new Intl.NumberFormat(T.locale);
+const decimal = new Intl.NumberFormat(T.locale, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const state = {
@@ -280,7 +281,7 @@ let foldTarget = 1;
 
 function foldTo(target) {
   foldTarget = target;
-  $("fold").textContent = target ? "Replier le cube" : "Déplier le cube";
+  $("fold").textContent = target ? T.fold : T.unfold;
   $("fold-hint").hidden = Boolean(target);
   for (const { canvas } of panels) canvas.classList.toggle("draggable", !target);
   state.moving = null;
@@ -295,8 +296,8 @@ function foldTo(target) {
 
 function describe(rotation) {
   const trace = Math.round(rotation[0][0] + rotation[1][1] + rotation[2][2]);
-  if (trace === 1) return "un quart de tour";
-  return trace === 0 ? "un tiers de tour autour d'une diagonale" : "un demi-tour";
+  if (trace === 1) return T.quarterTurn;
+  return trace === 0 ? T.thirdTurn : T.halfTurn;
 }
 
 function applyRotation() {
@@ -306,8 +307,7 @@ function applyRotation() {
   state.rotation = next;
   state.unfolded = foldTarget; // termine un pliage en cours
   const changed = labelsBefore(ROTATIONS[next]).filter((label, slot) => label !== from[slot]).length;
-  $("told").textContent = `Rotation ${next + 1} sur 24, ${describe(ROTATIONS[next])}. Aucun point ne bouge. `
-    + `Étiquettes changées : ${changed} sur 6 à gauche, 0 à droite.`;
+  $("told").textContent = T.rotated(next + 1, describe(ROTATIONS[next]), changed);
   updateAltText();
   state.moving = { from, progress: 0 };
   animate(750, (k) => { state.moving = k === 1 ? null : { from, progress: k }; });
@@ -321,7 +321,9 @@ function setStatus(text) {
 }
 
 function updateHash() {
-  history.replaceState(null, "", `#cube=${state.seed}&bruit=${state.noise}`);
+  const hash = `#cube=${state.seed}&${T.noiseKey}=${state.noise}`;
+  history.replaceState(null, "", hash);
+  $("lang").hash = hash; // l'autre langue s'ouvre sur le même cube
 }
 
 function makeSample(seed, noise) {
@@ -378,8 +380,7 @@ async function showCube(seed) {
   $("seed").textContent = integer.format(seed);
   const classes = new Set(sample.labelsPerFace).size;
   $("shared").hidden = classes === NUM_CLASSES;
-  $("shared").textContent = "Ce cube est posé de travers : deux faces voisines penchent vers le même axe et portent la même "
-    + `étiquette, leurs opposées aussi. Il ne reste que ${classes} étiquettes sur 6. PointNet se trompe davantage sur ces cubes.`;
+  $("shared").textContent = T.shared(classes);
   updateHash();
   updateAltText();
   showErrors();
@@ -400,8 +401,8 @@ function showErrors() {
   const result = preds && accuracy(sample.labels, preds);
   $("acc").textContent = result ? percent.format(result.accuracy) : "…";
   $("err").textContent = result
-    ? `de points bien classés, ${integer.format(result.errors)} erreurs sur ${integer.format(NUM_POINTS)}`
-    : "en attente de PointNet";
+    ? T.score(integer.format(result.errors), integer.format(NUM_POINTS), result.errors)
+    : T.waiting;
   $("by-face").innerHTML = PLACE_NAMES.map((place) => {
     const slot = slotAt(place);
     const label = sample.labelsPerFace[slot];
@@ -415,16 +416,15 @@ function showErrors() {
     const wrong = taken.reduce((a, b) => a + b, 0);
     const worst = taken.indexOf(Math.max(...taken));
     const detail = wrong ? `${FACE_NAMES[worst]} (${taken[worst]})` : "";
-    return `<tr><th scope="row"><span class="swatch" style="background:${PAPERS[label]}"></span>${FACE_NAMES[label]} <span class="where">${WHERE[place]}</span></th>`
-      + `<td>${preds ? wrong : "…"} sur ${total}</td><td>${detail}</td></tr>`;
+    return `<tr><th scope="row"><span class="swatch" style="background:${PAPERS[label]}"></span>${FACE_NAMES[label]} <span class="where">${T.where[place]}</span></th>`
+      + `<td>${T.outOf(preds ? wrong : "…", total)}</td><td>${detail}</td></tr>`;
   }).join("");
 }
 
 function updateAltText() {
-  const order = "au centre, à droite, à gauche, en haut, en bas, au dos";
   const list = (labels) => PLACE_NAMES.map((place) => FACE_NAMES[labels[slotAt(place)]]).join(", ");
-  $("before").setAttribute("aria-label", `Patron étiqueté avant la rotation (${order}) : ${list(panels[0].labels())}`);
-  $("after").setAttribute("aria-label", `Patron étiqueté après la rotation (${order}) : ${list(panels[1].labels())}`);
+  $("before").setAttribute("aria-label", T.altBefore(list(panels[0].labels())));
+  $("after").setAttribute("aria-label", T.altAfter(list(panels[1].labels())));
 }
 
 function randomSeed() {
@@ -452,17 +452,22 @@ async function runBenchmark() {
   accs.sort((a, b) => a - b);
   const mean = accs.reduce((s, a) => s + a, 0) / accs.length;
   const median = (accs[BENCH_CUBES / 2 - 1] + accs[BENCH_CUBES / 2]) / 2;
-  $("bench-result").innerHTML =
-    `Précision moyenne : <strong>${percent.format(mean)}</strong> sur ${BENCH_CUBES} cubes ` +
-    `(n° ${integer.format(first)} à ${integer.format(first + BENCH_CUBES - 1)}, bruit ${decimal.format(state.noise)}). ` +
-    `Médiane ${percent.format(median)}, pire cube ${percent.format(accs[0])}.`;
+  $("bench-result").innerHTML = T.bench({
+    mean: percent.format(mean),
+    median: percent.format(median),
+    worst: percent.format(accs[0]),
+    cubes: BENCH_CUBES,
+    first: integer.format(first),
+    last: integer.format(first + BENCH_CUBES - 1),
+    noise: decimal.format(state.noise),
+  });
   progress.hidden = true;
   button.disabled = false;
   state.busy = false;
 }
 
 async function loadModel() {
-  setStatus("Chargement de PointNet (6,7 Mo) et d'ONNX Runtime…");
+  setStatus(T.loading);
   try {
     const ort = await import(`${ORT_BASE}ort.wasm.min.mjs`);
     ort.env.wasm.wasmPaths = ORT_BASE;
@@ -474,26 +479,21 @@ async function loadModel() {
     await showCube(state.seed);
   } catch (error) {
     console.error(error);
-    setStatus("Le modèle n'a pas pu être chargé dans ce navigateur (WebAssembly requis). Les deux patrons du haut restent utilisables.");
+    setStatus(T.failed);
   }
 }
 
 // ---------------------------------------------------------------- interface
 
 function readHash() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  const seed = Number.parseInt(params.get("cube"), 10);
-  const noise = Number.parseFloat(params.get("bruit"));
-  return {
-    seed: Number.isFinite(seed) && seed >= 0 ? seed : randomSeed(),
-    noise: Number.isFinite(noise) && noise >= 0 && noise <= 0.08 ? noise : TRAINING_NOISE,
-  };
+  const { seed, noise } = parseHash(location.hash);
+  return { seed: seed ?? randomSeed(), noise: noise ?? TRAINING_NOISE };
 }
 
 function setNoise(value) {
   state.noise = value;
   $("noise").value = String(value);
-  $("noise-value").textContent = decimal.format(value) + (Math.abs(value - TRAINING_NOISE) < 1e-9 ? " (entraînement)" : "");
+  $("noise-value").textContent = decimal.format(value) + (Math.abs(value - TRAINING_NOISE) < 1e-9 ? ` ${T.trainingNoise}` : "");
 }
 
 function setupControls() {

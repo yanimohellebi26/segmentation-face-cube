@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One cube, 24 labelings: face segmentation with PointNet in the browser</title>
+  <meta name="description" content="The same point cloud, labeled before or after the cube is rotated: why PointNet stayed under 24% accuracy, and what the right labels change. Runs in the browser.">
+  <meta property="og:title" content="One cube, 24 labelings: PointNet in the browser">
+  <meta property="og:description" content="Apply one of the cube's 24 rotations: the points stay put, the original labels do not.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/yanimohellebi26/segmentation-face-cube/main/docs/demo_patron_en.png">
+  <link rel="canonical" href="https://segmentation-face-cube.vercel.app/en.html">
+  <link rel="alternate" hreflang="fr" href="https://segmentation-face-cube.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://segmentation-face-cube.vercel.app/en.html">
+  <meta name="theme-color" content="#c9c7c1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M1 12h8v8H1z' fill='%23bcd3e6'/%3E%3Cpath d='M9 12h8v8H9z' fill='%2355a083'/%3E%3Cpath d='M17 12h7v8h-7z' fill='%235f93c4'/%3E%3Cpath d='M24 12h7v8h-7z' fill='%23b9dac5'/%3E%3Cpath d='M9 4h8v8H9z' fill='%23d97b50'/%3E%3Cpath d='M9 20h8v8H9z' fill='%23f0c09a'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a id="lang" class="lang" href="./" hreflang="fr" lang="fr">Français</a>
+      <h1>One cube, 24 labelings</h1>
+      <p class="lede">
+        PointNet has to find which face each point of a randomly rotated cube belongs to. Number the faces
+        before rotating the cube, and one point cloud has 24 answers. Number them after, and it has one.
+      </p>
+    </header>
+
+    <section class="stage" aria-label="The same point cloud, labeled in two ways">
+      <figure>
+        <figcaption><h2>Labeled before rotation</h2></figcaption>
+        <canvas id="before" class="net" role="img"></canvas>
+      </figure>
+      <figure>
+        <figcaption><h2>Labeled after rotation</h2></figcaption>
+        <canvas id="after" class="net" role="img"></canvas>
+      </figure>
+      <div class="controls">
+        <button id="rotate" type="button" class="primary">Apply one of the 24 rotations</button>
+        <button id="new" type="button">New cube</button>
+        <button id="fold" type="button">Fold the cube</button>
+        <label class="check"><input id="bare" type="checkbox"> Points only</label>
+        <label class="slider">
+          <span>Noise <output id="noise-value" for="noise"></output></span>
+          <input id="noise" type="range" min="0" max="0.08" step="0.005" value="0.02">
+        </label>
+      </div>
+      <p id="fold-hint" class="hint" hidden>Drag a cube to turn it.</p>
+      <p id="told" class="told" role="status"></p>
+    </section>
+
+    <section class="trap">
+      <h2>The trap</h2>
+      <p>
+        A cube has 24 rotations that bring it back onto itself. Apply one: the points stay where they are,
+        but the faces numbered before the rotation swap labels. The original code was therefore learning
+        from contradictory answers for the same cloud, and no network got past 24% accuracy.
+      </p>
+      <p>
+        The corrected labels are set once the cube has been rotated: each face is named after the fixed axis
+        (±X, ±Y, ±Z) closest to its normal. They depend only on what the network sees, so the task can be
+        learned.
+      </p>
+    </section>
+
+    <section class="result">
+      <h2>PointNet's errors, face by face</h2>
+      <div class="result-grid">
+        <div class="sheet">
+          <canvas id="errors" class="net" role="img" aria-label="Net of the same cube. Misclassified points are circled and take the color of the predicted face; the table next to it gives the details."></canvas>
+          <p id="status" class="status" role="status" hidden></p>
+        </div>
+        <div class="margin">
+          <p class="total"><strong id="acc">…</strong> <span id="err"></span></p>
+          <table class="faces">
+            <thead>
+              <tr><th scope="col">Face</th><th scope="col">Errors</th><th scope="col">Mostly taken for</th></tr>
+            </thead>
+            <tbody id="by-face"></tbody>
+          </table>
+          <p class="hint">
+            A circled point is misclassified. Its color is that of the face PointNet chose.
+          </p>
+          <p id="shared" class="shared" hidden></p>
+          <p class="hint">
+            Cube no. <span id="seed"></span>, inference in <span id="time">…</span>. The network runs in your
+            browser with ONNX Runtime Web, and no point is sent to a server.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench">
+      <h2>Measure on 100 cubes</h2>
+      <p>
+        On the repository's test set (150 cubes generated in Python with a fixed seed), the PointNet model on
+        this page classifies <strong>93.9%</strong> of points correctly. It is the best of three training runs,
+        which average 83.1%; KPConv is steadier and averages 91.6%. The button below generates 100 new cubes in
+        your browser, at the noise level you chose, and measures accuracy on them.
+      </p>
+      <table class="scores">
+        <caption>The same 150 test cubes, with and without learning</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Accuracy</th><th scope="col">mIoU</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Geometric fit of a cube</th><td>97.7%</td><td>0.954</td></tr>
+          <tr><th scope="row">PointNet, best of three runs</th><td>93.9%</td><td>0.885</td></tr>
+          <tr><th scope="row">Dominant coordinate axis</th><td>55.5%</td><td>0.384</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Geometry beats PointNet: a least-squares fit of a cube to the cloud is enough, with no training.
+        Nobody needs a network for this task. The cube is a test bench for the labels.
+      </p>
+      <div class="bench-row">
+        <button id="bench" type="button" disabled>Run the measurement</button>
+        <progress id="bench-progress" aria-label="Measurement progress" hidden></progress>
+      </div>
+      <p id="bench-result" class="bench-result" aria-live="polite"></p>
+    </section>
+
+    <section class="explain">
+      <h2>Where the remaining errors come from</h2>
+      <p>
+        Near the edges, the boundary between two faces is blurred. And when the cube is turned by about 45°
+        around an axis, two neighboring faces share a label, and so do the two opposite them, which leaves
+        only 4 labels out of 6. Out of 200 cubes from this generator, this happens to 30. Their mean accuracy
+        is 83%, against 95% for the others. The geometric fit stays above 94% on every one of the 150 test
+        cubes, so these errors come from the network more than from the noise.
+      </p>
+      <p>
+        The model was trained with a noise level of 0.020. On the same 200 cubes, mean accuracy drops from 93%
+        at that level to 87% at 0.080, the slider's maximum.
+      </p>
+      <p class="facts">
+        PointNet with a T-Net, 1.67 million parameters, trained on 600 cubes for 40 epochs with PyTorch, then
+        exported to ONNX (logits match PyTorch to within 10<sup>−5</sup> on the test set).
+      </p>
+    </section>
+
+    <footer>
+      <a href="https://github.com/yanimohellebi26/segmentation-face-cube">Code, tests and training on GitHub</a>
+      <span>MIT License</span>
+    </footer>
+  </main>
+  <noscript><p>This demo needs JavaScript.</p></noscript>
+</body>
+</html>

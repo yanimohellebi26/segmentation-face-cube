@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/segmentation-face-cube/actions/workflows/ci.yml)
 
-> **In English.** Which face of a cube does each point of a 3D cloud belong to? With labels attached to the cube before its rotation, the task cannot be learned: neural networks stay at chance level, 16.2%. With labels fixed in space, KPConv reaches 91.6 ± 0.7% and PointNet 83.1 ± 9.6% over three seeds. Fitting a cube by least squares, with no learning at all, does better than both: 97.7%. The cubes are synthetic. [Compare the predictions](https://segmentation-face-cube.vercel.app).
+> **In English.** Which face of a cube does each point of a 3D cloud belong to? With labels attached to the cube before its rotation, the task cannot be learned: neural networks stay at chance level, 16.2%. With labels fixed in space, KPConv reaches 91.6 ± 0.7% and PointNet 83.1 ± 9.6% over three seeds. Fitting a cube by least squares, with no learning at all, does better than both: 97.7%. The cubes are synthetic. [Try the demo in English](https://segmentation-face-cube.vercel.app/en.html).
 
 **Démo en ligne : [segmentation-face-cube.vercel.app](https://segmentation-face-cube.vercel.app)**. Un bouton applique une des 24 rotations du cube : les points ne bougent pas, les étiquettes posées avant la rotation se permutent, celles posées après restent en place. PointNet tourne dans le navigateur (ONNX Runtime Web) et ses erreurs s'affichent face par face ; le dossier [`demo/`](demo/) contient la page et le modèle exporté.
 
@@ -70,7 +70,7 @@ pip install -r requirements.txt
 # Tests (quelques secondes sur CPU)
 pip install -r requirements-dev.txt
 pytest -q
-node --test tests/demo_cube.test.mjs tests/demo_patron.test.mjs   # démo web : générateur et patron
+node --test tests/demo_cube.test.mjs tests/demo_patron.test.mjs tests/demo_textes.test.mjs   # démo web : générateur, patron, textes
 ruff check .   # lint, comme la CI (.github/workflows/ci.yml)
 
 # Essai rapide sur CPU : 2 époques sur 32 cubes, pour vérifier que tout tourne
@@ -109,7 +109,7 @@ cube_seg/
   baseline.py    références sans apprentissage : axe dominant et ajustement d'un cube
   summary.py     moyenne et écart-type des runs répétés sur plusieurs graines
   figures.py     courbes d'entraînement, rendu de segmentation, GIF et schéma de docs/
-demo/            page web : cube.js (générateur), patron.js (24 rotations, dépliage), app.js, modèle ONNX
+demo/            page web en français (index.html) et en anglais (en.html) : cube.js (générateur), patron.js (24 rotations, dépliage), textes.js, app.js, modèle ONNX
 tests/           tests JavaScript de la démo et tests pytest du générateur, du dataset, des modèles, des références, des figures et d'un run complet
 results/         métriques des runs cités
 docs/            figures du README
