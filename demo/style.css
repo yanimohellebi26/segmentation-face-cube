@@ -33,6 +33,11 @@ h1,
 h2,
 p { margin: 0; }
 
+.lang {
+  float: right;
+  padding: 10px 0 10px 24px;
+}
+
 h1 {
   font-size: clamp(1.75rem, 3.7vw, 3.1rem);
   font-weight: 800;
@@ -64,7 +69,10 @@ h2 {
   margin-top: 24px;
 }
 
-figure { margin: 0; }
+figure {
+  align-self: end; /* patrons à la même hauteur, même si un seul titre passe à la ligne */
+  margin: 0;
+}
 
 figcaption h2 { font-size: 1.25rem; }
 

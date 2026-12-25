@@ -4,10 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Un cube, 24 étiquetages : segmentation de faces avec PointNet dans le navigateur</title>
-  <meta name="description" content="Le même nuage de points, étiqueté avant ou après la rotation du cube : pourquoi PointNet restait sous 24 % de précision, et comment il atteint 93,9 %. Démo dans le navigateur.">
+  <meta name="description" content="Le même nuage de points, étiqueté avant ou après la rotation du cube : pourquoi PointNet restait sous 24 % de précision, et ce que change le bon étiquetage. Démo dans le navigateur.">
   <meta property="og:title" content="Un cube, 24 étiquetages : PointNet dans le navigateur">
   <meta property="og:description" content="Appliquez une des 24 rotations du cube : les points ne bougent pas, les étiquettes d'origine si.">
   <meta property="og:image" content="https://raw.githubusercontent.com/yanimohellebi26/segmentation-face-cube/main/docs/demo_patron.png">
+  <link rel="canonical" href="https://segmentation-face-cube.vercel.app/">
+  <link rel="alternate" hreflang="fr" href="https://segmentation-face-cube.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://segmentation-face-cube.vercel.app/en.html">
   <meta name="theme-color" content="#c9c7c1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M1 12h8v8H1z' fill='%23bcd3e6'/%3E%3Cpath d='M9 12h8v8H9z' fill='%2355a083'/%3E%3Cpath d='M17 12h7v8h-7z' fill='%235f93c4'/%3E%3Cpath d='M24 12h7v8h-7z' fill='%23b9dac5'/%3E%3Cpath d='M9 4h8v8H9z' fill='%23d97b50'/%3E%3Cpath d='M9 20h8v8H9z' fill='%23f0c09a'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,6 +20,7 @@
 <body>
   <main>
     <header>
+      <a id="lang" class="lang" href="en.html" hreflang="en" lang="en">English</a>
       <h1>Un cube, 24 étiquetages</h1>
       <p class="lede">
         PointNet doit retrouver la face de chaque point d'un cube tourné au hasard. Si l'on numérote les
@@ -104,7 +108,7 @@
         </thead>
         <tbody>
           <tr><th scope="row">Ajustement géométrique d'un cube</th><td>97,7&nbsp;%</td><td>0,954</td></tr>
-          <tr><th scope="row">PointNet</th><td>93,9&nbsp;%</td><td>0,885</td></tr>
+          <tr><th scope="row">PointNet, meilleur de trois essais</th><td>93,9&nbsp;%</td><td>0,885</td></tr>
           <tr><th scope="row">Axe dominant de la coordonnée</th><td>55,5&nbsp;%</td><td>0,384</td></tr>
         </tbody>
       </table>
